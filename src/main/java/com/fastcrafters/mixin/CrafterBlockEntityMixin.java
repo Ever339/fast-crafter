@@ -15,27 +15,33 @@ public abstract class CrafterBlockEntityMixin {
     @Shadow public abstract ItemStack getItem(int slot);
 
     @Inject(method = "canPlaceItem", at = @At("HEAD"), cancellable = true)
-    private void stackUpTo64(int slot, ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
+    private void fillAllSlotsEvenlyTo64(int slot, ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
         if (this.isSlotDisabled(slot)) {
             cir.setReturnValue(false);
             return;
         }
 
         ItemStack current = this.getItem(slot);
-        if (!current.isEmpty() && ItemStack.isSameItemSameComponents(current, stack) && current.getCount() < current.getMaxStackSize()) {
-            cir.setReturnValue(true);
-            return;
-        }
-
-        for (int i = 0; i < 9; i++) {
-            if (this.isSlotDisabled(i)) continue;
-            ItemStack other = this.getItem(i);
-            if (!other.isEmpty() && ItemStack.isSameItemSameComponents(other, stack) && other.getCount() < other.getMaxStackSize()) {
+        if (!current.isEmpty()) {
+            if (!ItemStack.isSameItemSameComponents(current, stack) || current.getCount() >= current.getMaxStackSize()) {
                 cir.setReturnValue(false);
                 return;
             }
         }
 
-        cir.setReturnValue(current.isEmpty());
+        int currentCount = current.isEmpty() ? 0 : current.getCount();
+
+        // Only allow placing into this slot if no other enabled slot has fewer items (up to 64)
+        for (int i = 0; i < 9; i++) {
+            if (i == slot || this.isSlotDisabled(i)) continue;
+            ItemStack other = this.getItem(i);
+            int otherCount = other.isEmpty() ? 0 : other.getCount();
+            if (otherCount < currentCount) {
+                cir.setReturnValue(false);
+                return;
+            }
+        }
+
+        cir.setReturnValue(true);
     }
 }
