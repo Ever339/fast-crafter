@@ -23,11 +23,7 @@
 		]
 	},
 	"mixins": [
-		"fast-crafters.mixins.json",
-		{
-			"config": "fast-crafters.client.mixins.json",
-			"environment": "client"
-		}
+		"fast-crafters.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
