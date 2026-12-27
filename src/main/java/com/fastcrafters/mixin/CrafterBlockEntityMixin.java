@@ -11,8 +11,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(CrafterBlockEntity.class)
 public abstract class CrafterBlockEntityMixin {
 
-    @Shadow public abstract boolean isSlotDisabled(int slot);
-    @Shadow public abstract ItemStack getItem(int slot);
+    @Shadow
+    public abstract boolean isSlotDisabled(int slot);
+
+    @Shadow
+    public abstract ItemStack getItem(int slot);
 
     @Inject(method = "canPlaceItem", at = @At("HEAD"), cancellable = true)
     private void fillAllSlotsEvenlyTo64(int slot, ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
@@ -32,7 +35,9 @@ public abstract class CrafterBlockEntityMixin {
         int currentCount = current.isEmpty() ? 0 : current.getCount();
 
         for (int i = 0; i < 9; i++) {
-            if (i == slot || this.isSlotDisabled(i)) continue;
+            if (i == slot || this.isSlotDisabled(i)) {
+                continue;
+            }
             ItemStack other = this.getItem(i);
             int otherCount = other.isEmpty() ? 0 : other.getCount();
             if (otherCount < currentCount) {
@@ -44,3 +49,4 @@ public abstract class CrafterBlockEntityMixin {
         cir.setReturnValue(true);
     }
 }
+
