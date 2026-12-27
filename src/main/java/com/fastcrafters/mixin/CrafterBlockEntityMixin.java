@@ -31,7 +31,6 @@ public abstract class CrafterBlockEntityMixin {
 
         int currentCount = current.isEmpty() ? 0 : current.getCount();
 
-        // Only allow placing into this slot if no other enabled slot has fewer items (up to 64)
         for (int i = 0; i < 9; i++) {
             if (i == slot || this.isSlotDisabled(i)) continue;
             ItemStack other = this.getItem(i);
