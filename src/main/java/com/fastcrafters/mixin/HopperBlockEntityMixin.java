@@ -21,7 +21,9 @@ public abstract class HopperBlockEntityMixin {
     private static boolean sharksmp$isBulkTransferring = false;
 
     @Shadow
-    protected abstract void setCooldown(int cooldown);
+    private void setCooldown(int cooldown) {
+        throw new AssertionError();
+    }
 
     @Shadow
     private static boolean tryMoveItems(Level level, BlockPos pos, BlockState state, HopperBlockEntity blockEntity, BooleanSupplier validator) {
@@ -45,7 +47,7 @@ public abstract class HopperBlockEntityMixin {
         sharksmp$isBulkTransferring = true;
         try {
             for (int i = 0; i < 63; i++) {
-                blockEntity.setCooldown(0);
+                ((HopperBlockEntityMixin) (Object) blockEntity).setCooldown(0);
                 if (!tryMoveItems(level, pos, state, blockEntity, validator)) {
                     break;
                 }
@@ -55,3 +57,4 @@ public abstract class HopperBlockEntityMixin {
         }
     }
 }
+
