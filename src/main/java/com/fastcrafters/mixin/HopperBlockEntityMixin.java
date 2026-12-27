@@ -1,28 +1,57 @@
 package com.sharksmp.mixin;
 
-import net.minecraft.core.Direction;
-import net.minecraft.world.Container;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.Constant;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import java.util.function.BooleanSupplier;
 
 @Mixin(HopperBlockEntity.class)
-public class HopperBlockEntityMixin {
+public abstract class HopperBlockEntityMixin {
 
-    // Transfer once every 20 ticks (1.0 second) — change to 8 if you want vanilla speed but 64 items at once
-    @ModifyConstant(method = "tryMoveItems", constant = @Constant(intValue = 8))
-    private static int stackCooldown(int original) {
-        return 20;
+    @Unique
+    private static boolean sharksmp$isBulkTransferring = false;
+
+    @Shadow
+    protected abstract void setCooldown(int cooldown);
+
+    @Shadow
+    private static boolean tryMoveItems(Level level, BlockPos pos, BlockState state, HopperBlockEntity blockEntity, BooleanSupplier validator) {
+        throw new AssertionError();
     }
 
-    // Move up to 64 items (an entire stack) in a single transfer instead of 1
-    @ModifyConstant(
-        method = "tryMoveInItem(Lnet/minecraft/world/Container;Lnet/minecraft/world/Container;Lnet/minecraft/world/item/ItemStack;ILnet/minecraft/core/Direction;)Lnet/minecraft/world/item/ItemStack;",
-        constant = @Constant(intValue = 1)
-    )
-    private static int transferFullStack(int original) {
-        return 64;
+    @Inject(method = "setCooldown", at = @At("HEAD"), cancellable = true)
+    private void fastHopperCooldown(int cooldown, CallbackInfo ci) {
+        if (cooldown > 1) {
+            ci.cancel();
+            this.setCooldown(1);
+        }
+    }
+
+    @Inject(method = "tryMoveItems", at = @At("RETURN"))
+    private static void transferFullStackInOneTick(Level level, BlockPos pos, BlockState state, HopperBlockEntity blockEntity, BooleanSupplier validator, CallbackInfoReturnable<Boolean> cir) {
+        if (sharksmp$isBulkTransferring || !cir.getReturnValue()) {
+            return;
+        }
+
+        sharksmp$isBulkTransferring = true;
+        try {
+            for (int i = 0; i < 63; i++) {
+                blockEntity.setCooldown(0);
+                if (!tryMoveItems(level, pos, state, blockEntity, validator)) {
+                    break;
+                }
+            }
+        } finally {
+            sharksmp$isBulkTransferring = false;
+        }
     }
 }
