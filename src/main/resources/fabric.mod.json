@@ -17,9 +17,6 @@
 	"entrypoints": {
 		"main": [
 			"com.sharksmp.FastCrafters"
-		],
-		"client": [
-			"com.sharksmp.client.FastCraftersClient"
 		]
 	},
 	"mixins": [
